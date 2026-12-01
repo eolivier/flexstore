@@ -372,7 +372,7 @@ npm run build   # type check (vue-tsc) + production build, with the public pages
 ## 🚢 CI and deployment
 
 - **CI** (`.github/workflows/ci.yml`): on every pull request and push to `main`, back-end unit and integration tests (with a PostgreSQL service) and front-end lint, build and tests
-- **VPS** (https://flexstore.tech): every merge on `main` whose CI is green deploys the shop to a Debian VPS: back end image pushed to `ghcr.io`, PostgreSQL, back end and Caddy (HTTPS) in Docker Compose, the pre-rendered front end copied over SSH (`.github/workflows/deploy.yml`, `deploy/`); the set up of the server and of the GitHub secrets is in [docs/deployment-vps.md](docs/deployment-vps.md)
+- **VPS** (https://flexstore.tech): every merge on `main` whose CI is green deploys the shop to a Debian VPS: back end image pushed to `ghcr.io`, PostgreSQL, back end and Caddy (HTTPS) in Docker Compose, the pre-rendered front end copied over SSH (`.github/workflows/deploy.yml`, `deploy/`); this Caddy also owns the ports 80 and 443 for StayWithme, whose domain it forwards through the Docker network `edge` (`docker network create edge`, once, on the VPS); the set up of the server and of the GitHub secrets is in [docs/deployment-vps.md](docs/deployment-vps.md)
 - **Cloudflare Pages and Render: no longer used.** The workflow `.github/workflows/vue-pages.yml` (Cloudflare Pages) is kept for reference but disabled: it only starts by hand and its job is skipped. The Render blueprint (`render.yaml`) is removed. `front/public/_headers` is specific to Cloudflare Pages: Caddy sets the HTTP headers on the VPS
 
 ---
