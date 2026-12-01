@@ -67,3 +67,9 @@ flexstore.tech {
 		file_server
 	}
 }
+
+# StayWithme runs on the same VPS: its Caddy publishes no port, this one handles the HTTPS of its domain and forwards
+# the requests to it (HTTP, through the Docker network "edge")
+staywithme.eu {
+	reverse_proxy staywithme-caddy:80
+}

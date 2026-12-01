@@ -71,6 +71,15 @@ services:
       # The certificates: kept between restarts, so that Let's Encrypt is not asked again
       - caddy_data:/data
       - caddy_config:/config
+    networks:
+      - default
+      - edge
+
+networks:
+  # Created once on the VPS (docker network create edge): the Caddy of flexstore owns the ports 80 and 443 and also
+  # forwards the domain of StayWithme to the Caddy of that project
+  edge:
+    external: true
 
 volumes:
   pgdata:
