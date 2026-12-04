@@ -43,6 +43,7 @@ export default {
     tagline: 'Everyday essentials, delivered fast.',
     lastMergedPullRequest: 'Last merged pull request',
     rights: 'All rights reserved.',
+    paymentsBy: 'Payments secured by',
   },
   cookies: {
     title: 'Cookies',
