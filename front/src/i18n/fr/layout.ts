@@ -43,6 +43,7 @@ export default {
     tagline: "L'essentiel du quotidien, livré rapidement.",
     lastMergedPullRequest: 'Dernière pull request mergée',
     rights: 'Tous droits réservés.',
+    paymentsBy: 'Paiements sécurisés par',
   },
   cookies: {
     title: 'Cookies',
