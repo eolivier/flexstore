@@ -14,7 +14,14 @@
   >
     <span>{{ t('footer.paymentsBy') }}</span>
     <svg viewBox="0 0 60 25" width="60" height="25" role="img" aria-label="Stripe">
-      <text x="0" y="19" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="currentColor">
+      <text
+        x="0"
+        y="19"
+        font-family="Helvetica, Arial, sans-serif"
+        font-size="22"
+        font-weight="700"
+        fill="currentColor"
+      >
         stripe
       </text>
     </svg>
