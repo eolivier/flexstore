@@ -4,6 +4,7 @@
   import BrandLogo from '../menu/BrandLogo.vue';
   import { useAuthStore } from '@/stores/auth.store';
   import FooterSocialNetworks from './FooterSocialNetworks.vue';
+  import StripeLogo from './StripeLogo.vue';
 
   const { t } = useI18n();
   const year = new Date().getFullYear();
@@ -56,6 +57,7 @@
         </v-col>
       </v-row>
       <v-divider class="my-6" />
+      <StripeLogo class="mb-3" />
       <div class="text-caption footer-muted">© {{ year }} Flexstore. {{ t('footer.rights') }}</div>
       <div v-if="lastMergedPullRequest" class="text-caption footer-muted">
         {{ t('footer.lastMergedPullRequest') }} :
