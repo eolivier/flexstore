@@ -6,9 +6,8 @@ import org.flexstore.domain.legal.usecase.LegalPageUseCases
 import org.flexstore.infra.spring.adapter.rest.json.JsonLegalPage
 import org.flexstore.infra.spring.adapter.rest.json.JsonLegalText
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 // How each legal page is named in the paths of the API
 private val legalPageKinds = mapOf(
@@ -43,13 +42,12 @@ class AdminLegalPageController(
 
     @PutMapping("/{kind}")
     fun publishLegalPage(
-        @AuthenticationPrincipal publisher: Jwt,
+        @Actor publisher: DomainActor,
         @PathVariable kind: String,
         @RequestBody legalText: JsonLegalText
     ): ResponseEntity<JsonLegalPage> {
         val legalPageKind = legalPageKinds[kind] ?: return ResponseEntity.notFound().build()
-        val actor = actorResolutionService.actorOf(publisher)
-        val legalPage = legalPageUseCases.publish(actor, legalPageKind, legalText.toLegalText())
+        val legalPage = legalPageUseCases.publish(publisher, legalPageKind, legalText.toLegalText())
         return ResponseEntity.ok(JsonLegalPage(legalPage))
     }
 }

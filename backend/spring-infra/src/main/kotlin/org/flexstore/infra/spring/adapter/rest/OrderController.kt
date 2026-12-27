@@ -1,7 +1,6 @@
 package org.flexstore.infra.spring.adapter.rest
 
 import org.flexstore.domain.sharedkernel.Identity
-import org.flexstore.domain.actor.ActorResolutionService
 import org.flexstore.domain.cart.*
 import org.flexstore.domain.order.*
 import org.flexstore.domain.order.model.*
@@ -22,6 +21,7 @@ import org.flexstore.domain.sharedkernel.PageRequest
 import org.flexstore.domain.sharedkernel.PageSize
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The orders of the signed-in customer (the token gives the customer)
 @RestController
@@ -29,8 +29,7 @@ import org.springframework.web.bind.annotation.*
 class OrderController(
     private val orderUseCases: OrderUseCases,
     private val orderCheckoutService: OrderCheckoutService,
-    private val shippingMethodUseCases: ShippingMethodUseCases,
-    private val actorResolutionService: ActorResolutionService
+    private val shippingMethodUseCases: ShippingMethodUseCases
 ) {
 
     @PostMapping
@@ -39,8 +38,11 @@ class OrderController(
     // refused because another one took the units meanwhile) are checked exceptions: Spring would commit on them
     // by default
     @Transactional(rollbackFor = [Exception::class])
-    fun placeOrder(@AuthenticationPrincipal jwt: Jwt, @RequestBody addresses: JsonOrderAddresses): JsonOrder {
-        val actor = actorResolutionService.actorOf(jwt)
+    fun placeOrder(
+        @AuthenticationPrincipal jwt: Jwt,
+        @Actor actor: DomainActor,
+        @RequestBody addresses: JsonOrderAddresses
+    ): JsonOrder {
         val shippingMethod = shippingMethodUseCases.getEnabled(actor, addresses.toShippingMethodId())
         val delivery = addresses.toOrderDelivery(shippingMethod)
         val checkout = Checkout(CartOwner.Customer(customer(jwt)), delivery, addresses.toTermsOfSaleAcceptance())
@@ -50,33 +52,32 @@ class OrderController(
     }
 
     @GetMapping("/shipping-options")
-    fun getShippingOptions(@AuthenticationPrincipal jwt: Jwt): JsonShippingOptions {
-        val shippingOptions = orderUseCases.shippingOptionsFor(actorResolutionService.actorOf(jwt))
+    fun getShippingOptions(@Actor customer: DomainActor): JsonShippingOptions {
+        val shippingOptions = orderUseCases.shippingOptionsFor(customer)
         return JsonShippingOptions(shippingOptions)
     }
 
     @GetMapping("/discount-preview")
-    fun previewDiscount(@AuthenticationPrincipal jwt: Jwt, @RequestParam code: String): JsonDiscountPreview {
-        val actor = actorResolutionService.actorOf(jwt)
-        val discountPreview = orderCheckoutService.previewDiscount(actor, PromoCode.from(code))
+    fun previewDiscount(@Actor customer: DomainActor, @RequestParam code: String): JsonDiscountPreview {
+        val discountPreview = orderCheckoutService.previewDiscount(customer, PromoCode.from(code))
         return JsonDiscountPreview(discountPreview)
     }
 
     @GetMapping
     fun getOrders(
-        @AuthenticationPrincipal jwt: Jwt,
+        @Actor customer: DomainActor,
         @RequestParam(defaultValue = "${PageNumber.FIRST}") page: Int,
         @RequestParam(defaultValue = "${PageSize.DEFAULT}") size: Int
     ): ResponseEntity<List<JsonOrder>> {
-        val paymentDelay = orderUseCases.paymentDelay(actorResolutionService.actorOf(jwt))
-        val orders = orderUseCases.getOrders(actorResolutionService.actorOf(jwt), PageRequest.of(page, size))
+        val paymentDelay = orderUseCases.paymentDelay(customer)
+        val orders = orderUseCases.getOrders(customer, PageRequest.of(page, size))
         return pagedBody(orders.content.asList().map { JsonOrder(it, paymentDelay) }, orders.total)
     }
 
     @GetMapping("/{id}")
-    fun getOrder(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: String): JsonOrder {
-        val order = orderUseCases.getOrder(actorResolutionService.actorOf(jwt), OrderId(Identity(id)))
-        return JsonOrder(order, orderUseCases.paymentDelay(actorResolutionService.actorOf(jwt)))
+    fun getOrder(@Actor customer: DomainActor, @PathVariable id: String): JsonOrder {
+        val order = orderUseCases.getOrder(customer, OrderId(Identity(id)))
+        return JsonOrder(order, orderUseCases.paymentDelay(customer))
     }
 
     private fun customer(jwt: Jwt) = UserId.ValidUserId(jwt.subject)

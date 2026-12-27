@@ -9,8 +9,7 @@ import org.flexstore.infra.spring.adapter.mapping.ProductMapper
 import org.flexstore.infra.spring.adapter.rest.json.JsonAdminProduct
 import org.flexstore.infra.spring.adapter.rest.json.JsonSkuProposal
 import org.springframework.web.bind.annotation.*
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The products as the administrators edit them (ADMIN role, see SecurityConfig): with every translation, where
 // the catalog gives each customer their language only
@@ -28,12 +27,11 @@ class AdminProductController(
 
     @GetMapping("/sku-proposal")
     fun proposeSku(
-        @AuthenticationPrincipal requester: Jwt,
+        @Actor requester: DomainActor,
         @RequestParam category: String,
         @RequestParam(defaultValue = "") name: String
     ): JsonSkuProposal {
         val skuBasis = SkuBasis(Category.valueOf(category), Words.of(name))
-        val actor = actorResolutionService.actorOf(requester)
-        return JsonSkuProposal(productUseCases.proposeSkuFor(actor, skuBasis).value)
+        return JsonSkuProposal(productUseCases.proposeSkuFor(requester, skuBasis).value)
     }
 }

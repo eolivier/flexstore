@@ -1,7 +1,6 @@
 package org.flexstore.infra.spring.adapter.rest
 
 import org.flexstore.domain.sharedkernel.Identity
-import org.flexstore.domain.actor.ActorResolutionService
 import org.flexstore.domain.order.model.OrderId
 import org.flexstore.domain.payment.OrderPayment
 import org.flexstore.domain.payment.PaymentService
@@ -11,21 +10,18 @@ import org.flexstore.infra.spring.adapter.rest.json.JsonPaymentSession
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 @RestController
 class PaymentController(
     private val paymentService: PaymentService,
-    private val stripeWebhook: ObjectProvider<StripeWebhook>,
-    private val actorResolutionService: ActorResolutionService
+    private val stripeWebhook: ObjectProvider<StripeWebhook>
 ) {
 
     @PostMapping("/api/orders/{orderId}/payment")
     @ResponseStatus(HttpStatus.CREATED)
-    fun pay(@AuthenticationPrincipal jwt: Jwt, @PathVariable orderId: String): JsonPaymentSession {
-        val customer = actorResolutionService.actorOf(jwt)
+    fun pay(@Actor customer: DomainActor, @PathVariable orderId: String): JsonPaymentSession {
         val paymentSession = paymentService.pay(OrderPayment(customer, OrderId(Identity(orderId))))
         return JsonPaymentSession.of(paymentSession)
     }
@@ -34,8 +30,7 @@ class PaymentController(
     // notification did not arrive
     @PostMapping("/api/orders/{orderId}/payment/verification")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun verify(@AuthenticationPrincipal jwt: Jwt, @PathVariable orderId: String) {
-        val customer = actorResolutionService.actorOf(jwt)
+    fun verify(@Actor customer: DomainActor, @PathVariable orderId: String) {
         paymentService.verify(OrderPayment(customer, OrderId(Identity(orderId))))
     }
 

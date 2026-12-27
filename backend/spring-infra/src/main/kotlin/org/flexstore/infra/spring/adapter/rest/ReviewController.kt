@@ -7,9 +7,8 @@ import org.flexstore.domain.review.usecase.ReviewUseCases
 import org.flexstore.domain.sharedkernel.Identity
 import org.flexstore.infra.spring.adapter.rest.json.*
 import org.springframework.http.HttpStatus
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The reviews of the products: read by everybody, written by a signed-in customer who bought the product
 @RestController
@@ -26,13 +25,12 @@ class ReviewController(
     @PostMapping("/products/{id}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     fun addReview(
-        @AuthenticationPrincipal jwt: Jwt,
+        @Actor customer: DomainActor,
         @PathVariable id: String,
         @RequestBody newReview: JsonNewReview
     ): JsonReview {
         val productId = productId(id)
         val stamp = ReviewStamp(ReviewId.nextId(), ReviewedAt.now())
-        val customer = actorResolutionService.actorOf(jwt)
         val productOpinion = ProductOpinion(productId, newReview.toOpinion())
         reviewUseCases.add(ReviewSubmission(stamp, ReviewDraft(customer, productOpinion)))
         return JsonReview(reviewUseCases.getAbout(customer, productId).of(stamp.reviewId))
@@ -40,10 +38,9 @@ class ReviewController(
 
     @GetMapping("/products/{id}/review-eligibility")
     fun getReviewEligibility(
-        @AuthenticationPrincipal jwt: Jwt,
+        @Actor customer: DomainActor,
         @PathVariable id: String
     ): JsonReviewEligibility {
-        val customer = actorResolutionService.actorOf(jwt)
         val question = ReviewEligibilityQuestion(customer, productId(id))
         return JsonReviewEligibility(reviewUseCases.eligibilityOf(question).name)
     }

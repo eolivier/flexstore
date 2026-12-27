@@ -16,8 +16,7 @@ import org.flexstore.infra.spring.metrics.ProductMetrics
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
+import org.ucop.domain.entity.Actor as DomainActor
 
 @RestController
 @RequestMapping("/api/products")
@@ -29,12 +28,11 @@ class ProductController(private val productUseCases: ProductUseCases,
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(
-        @AuthenticationPrincipal creator: Jwt,
+        @Actor creator: DomainActor,
         @RequestBody draftJsonProduct: DraftJsonProduct
     ): JsonProduct {
         val draftProduct = mapper.toDomain(draftJsonProduct)
-        val actor = actorResolutionService.actorOf(creator)
-        val createProduct = productUseCases.createProduct(actor, draftProduct)
+        val createProduct = productUseCases.createProduct(creator, draftProduct)
         val toJson = mapper.toJson(createProduct)
         productMetrics.incrementCreated()
         return toJson
@@ -42,13 +40,12 @@ class ProductController(private val productUseCases: ProductUseCases,
 
     @PutMapping("/{id}")
     fun update(
-        @AuthenticationPrincipal editor: Jwt,
+        @Actor editor: DomainActor,
         @PathVariable id: String,
         @RequestBody editedJsonProduct: EditedJsonProduct
     ): JsonProduct {
         val editedProduct = mapper.toDomain(ProductId(Identity(id)), editedJsonProduct)
-        val actor = actorResolutionService.actorOf(editor)
-        return mapper.toJson(productUseCases.updateProduct(actor, editedProduct))
+        return mapper.toJson(productUseCases.updateProduct(editor, editedProduct))
     }
 
     @Timed(

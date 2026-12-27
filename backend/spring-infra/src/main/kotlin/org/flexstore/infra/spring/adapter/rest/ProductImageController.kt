@@ -9,12 +9,11 @@ import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.multipart.MultipartFile
 import org.ucop.domain.ErrorMessage
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The images of the products: read by everyone, given by the administrators (ADMIN role, see SecurityConfig)
 @RestController
@@ -52,7 +51,7 @@ class ProductImageController(
     @PutMapping("/api/admin/products/{productId}/image", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun addImage(
-        @AuthenticationPrincipal editor: Jwt,
+        @Actor editor: DomainActor,
         @PathVariable productId: String,
         @RequestParam image: MultipartFile
     ) {
@@ -60,14 +59,12 @@ class ProductImageController(
             ?: throw UnreadableImageException(ErrorMessage("The image must be a JPEG, a PNG or a WebP."))
         val content = ImageContent(ImageBytes(image.bytes), imageType)
         val uploadedImage = UploadedImage(ProductId(Identity(productId)), content)
-        val actor = actorResolutionService.actorOf(editor)
-        productImageUseCases.add(actor, uploadedImage)
+        productImageUseCases.add(editor, uploadedImage)
     }
 
     @DeleteMapping("/api/admin/products/{productId}/image")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun removeImage(@AuthenticationPrincipal editor: Jwt, @PathVariable productId: String) {
-        val actor = actorResolutionService.actorOf(editor)
-        productImageUseCases.remove(actor, ProductId(Identity(productId)))
+    fun removeImage(@Actor editor: DomainActor, @PathVariable productId: String) {
+        productImageUseCases.remove(editor, ProductId(Identity(productId)))
     }
 }

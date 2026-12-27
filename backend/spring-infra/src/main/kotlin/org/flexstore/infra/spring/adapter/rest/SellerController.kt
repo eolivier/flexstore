@@ -6,8 +6,7 @@ import org.flexstore.domain.seller.usecase.SellerUseCases
 import org.flexstore.infra.spring.adapter.rest.json.JsonSeller
 import org.flexstore.infra.spring.adapter.rest.json.JsonSocialNetworks
 import org.springframework.web.bind.annotation.*
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The accounts of the shop on the social networks, read by everyone (its footer shows them)
 @RestController
@@ -32,22 +31,19 @@ class SellerController(
 ) {
 
     @PutMapping("/setup")
-    fun completeSetup(@AuthenticationPrincipal editor: Jwt, @RequestBody seller: JsonSeller): JsonSeller {
-        val actor = actorResolutionService.actorOf(editor)
-        val completedSeller = sellerSetupService.complete(actor, seller.toSellerDetail())
+    fun completeSetup(@Actor editor: DomainActor, @RequestBody seller: JsonSeller): JsonSeller {
+        val completedSeller = sellerSetupService.complete(editor, seller.toSellerDetail())
         return JsonSeller(completedSeller)
     }
 
     @GetMapping
-    fun getSeller(@AuthenticationPrincipal reader: Jwt): JsonSeller {
-        val actor = actorResolutionService.actorOf(reader)
-        return JsonSeller(sellerUseCases.currentSeller(actor))
+    fun getSeller(@Actor reader: DomainActor): JsonSeller {
+        return JsonSeller(sellerUseCases.currentSeller(reader))
     }
 
     @PutMapping
-    fun updateSeller(@AuthenticationPrincipal editor: Jwt, @RequestBody seller: JsonSeller): JsonSeller {
-        val actor = actorResolutionService.actorOf(editor)
-        val updatedSeller = sellerUseCases.update(actor, seller.toSellerDetail())
+    fun updateSeller(@Actor editor: DomainActor, @RequestBody seller: JsonSeller): JsonSeller {
+        val updatedSeller = sellerUseCases.update(editor, seller.toSellerDetail())
         return JsonSeller(updatedSeller)
     }
 }

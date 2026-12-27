@@ -6,9 +6,8 @@ import org.flexstore.domain.pagecontent.usecase.ShopPageContentUseCases
 import org.flexstore.infra.spring.adapter.rest.json.JsonShopPageContentText
 import org.flexstore.infra.spring.adapter.rest.json.JsonShopPageContents
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 // How each type of content is named in the paths of the API
 private val shopPageContentTypes = mapOf(
@@ -40,13 +39,12 @@ class AdminShopPageContentController(
 
     @PutMapping("/{type}")
     fun editContent(
-        @AuthenticationPrincipal editor: Jwt,
+        @Actor editor: DomainActor,
         @PathVariable type: String,
         @RequestBody contentText: JsonShopPageContentText
     ): ResponseEntity<JsonShopPageContents> {
         val contentType = shopPageContentTypes[type] ?: return ResponseEntity.notFound().build()
-        val actor = actorResolutionService.actorOf(editor)
-        val contents = shopPageContentUseCases.edit(actor, contentText.toContent(contentType))
+        val contents = shopPageContentUseCases.edit(editor, contentText.toContent(contentType))
         return ResponseEntity.ok(JsonShopPageContents(contents))
     }
 }
