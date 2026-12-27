@@ -1,6 +1,5 @@
 package org.flexstore.infra.spring.adapter.rest
 
-import org.flexstore.domain.actor.ActorResolutionService
 import org.flexstore.domain.email.model.VerificationToken
 import org.flexstore.domain.user.*
 import org.flexstore.domain.user.model.*
@@ -20,14 +19,14 @@ import org.flexstore.domain.user.address.AddressBookService
 import org.flexstore.domain.user.address.AddressChange
 import org.flexstore.domain.user.address.AddressPosition
 import org.flexstore.domain.user.address.UserAddress
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The accounts the customers create for themselves (see SecurityConfig: public, except the new link)
 @RestController
 @RequestMapping("/api/accounts")
 class AccountController(
     private val customerRegistrationService: CustomerRegistrationService,
-    private val addressBookService: AddressBookService,
-    private val actorResolutionService: ActorResolutionService
+    private val addressBookService: AddressBookService
 ) {
 
     @PostMapping
@@ -40,33 +39,33 @@ class AccountController(
         JsonAccount(customerRegistrationService.getAccount(UserId.of(user.subject)))
 
     @GetMapping("/me/addresses")
-    fun getAddresses(@AuthenticationPrincipal user: Jwt): List<JsonPostalAddress> =
-        addressBookService.getAddresses(actorResolutionService.actorOf(user)).toJson()
+    fun getAddresses(@Actor user: DomainActor): List<JsonPostalAddress> =
+        addressBookService.getAddresses(user).toJson()
 
     @PostMapping("/me/addresses")
     @ResponseStatus(HttpStatus.CREATED)
     fun addAddress(
-        @AuthenticationPrincipal user: Jwt,
+        @Actor user: DomainActor,
         @RequestBody address: JsonPostalAddress
     ): List<JsonPostalAddress> {
-        val addressAddition = AddressAddition(actorResolutionService.actorOf(user), address.toPostalAddress())
+        val addressAddition = AddressAddition(user, address.toPostalAddress())
         return addressBookService.add(addressAddition).toJson()
     }
 
     @PutMapping("/me/addresses/{position}")
     fun changeAddress(
-        @AuthenticationPrincipal user: Jwt,
+        @Actor user: DomainActor,
         @PathVariable position: Int,
         @RequestBody address: JsonPostalAddress
     ): List<JsonPostalAddress> {
-        val userAddress = UserAddress(actorResolutionService.actorOf(user), AddressPosition(position))
+        val userAddress = UserAddress(user, AddressPosition(position))
         val addressChange = AddressChange(userAddress, address.toPostalAddress())
         return addressBookService.change(addressChange).toJson()
     }
 
     @DeleteMapping("/me/addresses/{position}")
-    fun removeAddress(@AuthenticationPrincipal user: Jwt, @PathVariable position: Int): List<JsonPostalAddress> {
-        val userAddress = UserAddress(actorResolutionService.actorOf(user), AddressPosition(position))
+    fun removeAddress(@Actor user: DomainActor, @PathVariable position: Int): List<JsonPostalAddress> {
+        val userAddress = UserAddress(user, AddressPosition(position))
         return addressBookService.remove(userAddress).toJson()
     }
 

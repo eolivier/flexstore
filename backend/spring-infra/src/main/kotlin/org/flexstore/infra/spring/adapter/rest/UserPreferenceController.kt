@@ -3,32 +3,29 @@ package org.flexstore.infra.spring.adapter.rest
 import org.flexstore.domain.preference.UserPreference
 import org.flexstore.domain.preference.UserPreferences
 import org.flexstore.domain.preference.usecase.UserPreferenceUseCases
-import org.flexstore.domain.actor.ActorResolutionService
 import org.flexstore.infra.spring.adapter.rest.json.JsonColorModeChoice
 import org.flexstore.infra.spring.adapter.rest.json.JsonColorModePreference
 import org.flexstore.infra.spring.adapter.rest.json.JsonGuidedTourChoice
 import org.flexstore.infra.spring.adapter.rest.json.JsonGuidedTourPreference
 import org.flexstore.infra.spring.adapter.rest.json.JsonLanguageChoice
 import org.flexstore.infra.spring.adapter.rest.json.JsonLanguagePreference
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The preferences of the signed-in customer, kept in their account (the visitors keep their display mode in
 // their browser): display mode, guided tour and preferred language
 @RestController
 class UserPreferenceController(
-    private val userPreferenceUseCases: UserPreferenceUseCases,
-    private val actorResolutionService: ActorResolutionService
+    private val userPreferenceUseCases: UserPreferenceUseCases
 ) {
 
     @GetMapping("/api/color-mode")
-    fun getColorModePreference(@AuthenticationPrincipal customer: Jwt): JsonColorModePreference =
+    fun getColorModePreference(@Actor customer: DomainActor): JsonColorModePreference =
         JsonColorModePreference.of(preferencesOf(customer).colorMode)
 
     @PutMapping("/api/color-mode")
     fun recordColorModePreference(
-        @AuthenticationPrincipal customer: Jwt,
+        @Actor customer: DomainActor,
         @RequestBody colorModeChoice: JsonColorModeChoice
     ): JsonColorModePreference {
         val displayMode = UserPreference.DisplayMode(colorModeChoice.colorMode)
@@ -36,12 +33,12 @@ class UserPreferenceController(
     }
 
     @GetMapping("/api/guided-tour")
-    fun getGuidedTourPreference(@AuthenticationPrincipal customer: Jwt): JsonGuidedTourPreference =
+    fun getGuidedTourPreference(@Actor customer: DomainActor): JsonGuidedTourPreference =
         JsonGuidedTourPreference.of(preferencesOf(customer).guidedTour)
 
     @PutMapping("/api/guided-tour")
     fun recordGuidedTourPreference(
-        @AuthenticationPrincipal customer: Jwt,
+        @Actor customer: DomainActor,
         @RequestBody guidedTourChoice: JsonGuidedTourChoice
     ): JsonGuidedTourPreference {
         val guidedTour = UserPreference.GuidedTour(guidedTourChoice.guidedTour)
@@ -49,21 +46,21 @@ class UserPreferenceController(
     }
 
     @GetMapping("/api/language")
-    fun getLanguagePreference(@AuthenticationPrincipal customer: Jwt): JsonLanguagePreference =
+    fun getLanguagePreference(@Actor customer: DomainActor): JsonLanguagePreference =
         JsonLanguagePreference.of(preferencesOf(customer).language)
 
     @PutMapping("/api/language")
     fun recordLanguagePreference(
-        @AuthenticationPrincipal customer: Jwt,
+        @Actor customer: DomainActor,
         @RequestBody languageChoice: JsonLanguageChoice
     ): JsonLanguagePreference {
         val preferredLanguage = UserPreference.PreferredLanguage(languageChoice.language)
         return JsonLanguagePreference.of(record(customer, preferredLanguage).language)
     }
 
-    private fun preferencesOf(customer: Jwt): UserPreferences =
-        userPreferenceUseCases.preferencesOf(actorResolutionService.actorOf(customer))
+    private fun preferencesOf(customer: DomainActor): UserPreferences =
+        userPreferenceUseCases.preferencesOf(customer)
 
-    private fun record(customer: Jwt, userPreference: UserPreference): UserPreferences =
-        userPreferenceUseCases.record(actorResolutionService.actorOf(customer), userPreference)
+    private fun record(customer: DomainActor, userPreference: UserPreference): UserPreferences =
+        userPreferenceUseCases.record(customer, userPreference)
 }

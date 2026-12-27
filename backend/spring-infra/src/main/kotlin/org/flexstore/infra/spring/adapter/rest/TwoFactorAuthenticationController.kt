@@ -11,9 +11,8 @@ import org.flexstore.infra.spring.adapter.rest.json.JsonTwoFactorDisableRequest
 import org.flexstore.infra.spring.adapter.rest.json.JsonTwoFactorEnrollment
 import org.flexstore.infra.spring.adapter.rest.json.JsonUser
 import org.springframework.http.HttpStatus
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.*
+import org.ucop.domain.entity.Actor as DomainActor
 
 @RestController
 @RequestMapping("/api/users")
@@ -48,11 +47,10 @@ class TwoFactorAuthenticationController(
 
     @PutMapping("/{id}/two-factor-authentication")
     fun adminDisableTwoFactorAuthentication(
-        @AuthenticationPrincipal editor: Jwt,
+        @Actor editor: DomainActor,
         @PathVariable id: String
     ): JsonUser {
-        val actor = actorResolutionService.actorOf(editor)
-        twoFactorAuthenticationService.disableForUser(actor, UserId.of(id))
-        return userService.readUser(actor, UserId.of(id)).toJsonUser()
+        twoFactorAuthenticationService.disableForUser(editor, UserId.of(id))
+        return userService.readUser(editor, UserId.of(id)).toJsonUser()
     }
 }

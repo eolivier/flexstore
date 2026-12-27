@@ -1,7 +1,6 @@
 package org.flexstore.infra.spring.adapter.rest
 
 import org.flexstore.domain.sharedkernel.Identity
-import org.flexstore.domain.actor.ActorResolutionService
 import org.flexstore.domain.invoice.model.InvoicePdf
 import org.flexstore.domain.invoice.InvoiceService
 import org.flexstore.domain.order.model.OrderId
@@ -9,47 +8,45 @@ import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
+import org.ucop.domain.entity.Actor as DomainActor
 
 // The invoices of the paid orders, and the credit notes of the refunded ones, as PDF documents: for their
 // customer, or for the administrators (ADMIN role, see SecurityConfig)
 @RestController
 class InvoiceController(
-    private val invoiceService: InvoiceService,
-    private val actorResolutionService: ActorResolutionService
+    private val invoiceService: InvoiceService
 ) {
 
     @GetMapping("/api/orders/{id}/invoice", produces = [MediaType.APPLICATION_PDF_VALUE])
-    fun getInvoice(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: String): ResponseEntity<ByteArray> {
-        val invoicePdf = invoiceService.invoice(actorResolutionService.actorOf(jwt), OrderId(Identity(id)))
+    fun getInvoice(@Actor customer: DomainActor, @PathVariable id: String): ResponseEntity<ByteArray> {
+        val invoicePdf = invoiceService.invoice(customer, OrderId(Identity(id)))
         return pdfResponse(invoicePdf, "facture", id)
     }
 
     @GetMapping("/api/admin/orders/{id}/invoice", produces = [MediaType.APPLICATION_PDF_VALUE])
     fun getAnyInvoice(
-        @AuthenticationPrincipal reader: Jwt,
+        @Actor reader: DomainActor,
         @PathVariable id: String
     ): ResponseEntity<ByteArray> {
-        val invoicePdf = invoiceService.invoice(actorResolutionService.actorOf(reader), OrderId(Identity(id)))
+        val invoicePdf = invoiceService.invoice(reader, OrderId(Identity(id)))
         return pdfResponse(invoicePdf, "facture", id)
     }
 
     @GetMapping("/api/orders/{id}/credit-note", produces = [MediaType.APPLICATION_PDF_VALUE])
-    fun getCreditNote(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: String): ResponseEntity<ByteArray> {
-        val creditNotePdf = invoiceService.creditNote(actorResolutionService.actorOf(jwt), OrderId(Identity(id)))
+    fun getCreditNote(@Actor customer: DomainActor, @PathVariable id: String): ResponseEntity<ByteArray> {
+        val creditNotePdf = invoiceService.creditNote(customer, OrderId(Identity(id)))
         return pdfResponse(creditNotePdf, "avoir", id)
     }
 
     @GetMapping("/api/admin/orders/{id}/credit-note", produces = [MediaType.APPLICATION_PDF_VALUE])
     fun getAnyCreditNote(
-        @AuthenticationPrincipal reader: Jwt,
+        @Actor reader: DomainActor,
         @PathVariable id: String
     ): ResponseEntity<ByteArray> {
-        val creditNotePdf = invoiceService.creditNote(actorResolutionService.actorOf(reader), OrderId(Identity(id)))
+        val creditNotePdf = invoiceService.creditNote(reader, OrderId(Identity(id)))
         return pdfResponse(creditNotePdf, "avoir", id)
     }
 
